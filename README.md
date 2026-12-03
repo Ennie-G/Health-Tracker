@@ -78,6 +78,8 @@ The Vercel project requires the Neon connection string as an environment variabl
 DATABASE_URL
 ```
 
+The API also accepts `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, or `NEON_DATABASE_URL` if those names are supplied by the integration.
+
 The recommended setup is to use the Neon Vercel integration, which creates and supplies this variable automatically.
 
 ## Privacy

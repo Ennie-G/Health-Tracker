@@ -1,13 +1,20 @@
 import { neon } from "@neondatabase/serverless";
 
 async function sql() {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is not configured");
+  const connectionString =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.NEON_DATABASE_URL;
+
+  if (!connectionString) {
+    throw new Error("Neon connection variable is not configured");
   }
-  return neon(process.env.DATABASE_URL);
+  return neon(connectionString);
 }
 
 async function ensureTable(client) {
+  await client`CREATE EXTENSION IF NOT EXISTS pgcrypto`;
   await client`
     CREATE TABLE IF NOT EXISTS screening_records (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -42,32 +49,25 @@ function mapRecord(row) {
   };
 }
 
-function json(response, status, body) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" }
-  });
-}
-
-export default async function handler(request) {
+export default async function handler(req, res) {
   try {
+    res.setHeader("Content-Type", "application/json");
     const client = await sql();
     await ensureTable(client);
-    const url = new URL(request.url);
 
-    if (request.method === "GET") {
+    if (req.method === "GET") {
       const rows = await client`
         SELECT * FROM screening_records
         ORDER BY screening_date DESC, created_at DESC
       `;
-      return json(null, 200, rows.map(mapRecord));
+      return res.status(200).json(rows.map(mapRecord));
     }
 
-    if (request.method === "POST") {
-      const record = await request.json();
+    if (req.method === "POST") {
+      const record = req.body;
       const required = ["name", "date", "gender", "sys", "dia", "weight", "height", "sugar", "temp", "bmi"];
       if (!record || required.some((key) => record[key] === undefined || record[key] === null || record[key] === "")) {
-        return json(null, 400, { error: "Missing required record fields" });
+        return res.status(400).json({ error: "Missing required record fields" });
       }
 
       const rows = await client`
@@ -88,19 +88,20 @@ export default async function handler(request) {
         )
         RETURNING *
       `;
-      return json(null, 201, mapRecord(rows[0]));
+      return res.status(201).json(mapRecord(rows[0]));
     }
 
-    if (request.method === "DELETE") {
-      const id = url.searchParams.get("id");
-      if (!id) return json(null, 400, { error: "Record id is required" });
+    if (req.method === "DELETE") {
+      const id = req.query?.id;
+      if (!id) return res.status(400).json({ error: "Record id is required" });
       await client`DELETE FROM screening_records WHERE id = ${id}::UUID`;
-      return json(null, 200, { deleted: true });
+      return res.status(200).json({ deleted: true });
     }
 
-    return json(null, 405, { error: "Method not allowed" });
+    res.setHeader("Allow", "GET, POST, DELETE");
+    return res.status(405).json({ error: "Method not allowed" });
   } catch (error) {
     console.error(error);
-    return json(null, 500, { error: error.message || "Database request failed" });
+    return res.status(500).json({ error: error.message || "Database request failed" });
   }
 }
