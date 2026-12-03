@@ -2,7 +2,7 @@
 
 A lightweight, browser-based health screening register for recording and reviewing basic participant measurements.
 
-The application runs entirely in the browser and stores saved records locally with `localStorage`. No server or account is required.
+The application is hosted on Vercel and uses a Neon PostgreSQL database for shared records. No account is required by participants.
 
 ## Features
 
@@ -70,24 +70,26 @@ The application runs entirely in the browser and stores saved records locally wi
 
 ## Data Storage
 
-Records are stored in the browser under the local storage key:
+Records are stored in the Neon PostgreSQL database configured for the application. The `/api/records` Vercel serverless function creates the `screening_records` table automatically and handles record creation, retrieval, and deletion.
+
+The Vercel project requires the Neon connection string as an environment variable:
 
 ```text
-health-screening-records
+DATABASE_URL
 ```
 
-Data remains in the browser profile that created it. Clearing browser storage or using a private browsing session may remove or prevent access to saved records.
+The recommended setup is to use the Neon Vercel integration, which creates and supplies this variable automatically.
 
 ## Privacy
 
-- Participant data is not sent to a server.
-- Records remain on the current device and browser profile.
-- Anyone with access to the browser profile may be able to view or delete records.
+- Participant data is sent to the Vercel API and stored in Neon.
+- Anyone with access to the application can currently view and delete records.
+- Use Neon access controls and a Vercel environment variable rather than placing database credentials in browser code.
 
 ## Requirements
 
 - A modern desktop or mobile web browser
 - JavaScript enabled
-- Browser support for `localStorage`
+- A Neon project and database connection string
 
 The interface includes responsive layouts and supports light and dark color schemes.

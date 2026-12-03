@@ -89,9 +89,18 @@ th{color:var(--muted);font-weight:700}
 </main>
 <script>
 (function(){
-var KEY="health-screening-records",data=[];
-function load(){try{var r=localStorage.getItem(KEY);data=r?JSON.parse(r):[]}catch(e){data=[]}}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+var data=[];
+function load(){
+ $("tbl").innerHTML='<p class="empty">Loading records...</p>';
+ $("ov").innerHTML='<div class="panel"><p class="empty">Loading records...</p></div>';
+ fetch("/api/records").then(function(response){
+  if(!response.ok)return response.json().then(function(body){throw new Error(body.error||"Unable to load records")});
+  return response.json();
+ }).then(function(records){data=records;render()}).catch(function(error){
+  $("tbl").innerHTML='<p class="empty">'+esc(error.message)+'</p>';
+  $("ov").innerHTML='<div class="panel"><p class="empty">'+esc(error.message)+'</p></div>';
+ });
+}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function bmi(w,h){return w>0&&h>0?w/Math.pow(h/100,2):null}
@@ -106,14 +115,20 @@ function liveBmi(){var b=bmi(+$("weight").value,+$("height").value);
 ["weight","height"].forEach(function(i){$(i).addEventListener("input",liveBmi)});
 $("date").value=new Date().toISOString().slice(0,10);
 
-$("save").addEventListener("click",function(){
+$("save").addEventListener("click",async function(){
  var r={id:Date.now(),name:$("name").value.trim(),date:$("date").value,gender:$("gender").value,
   sys:+$("sys").value,dia:+$("dia").value,weight:+$("weight").value,height:+$("height").value,sugar:+$("sugar").value,temp:+$("temp").value};
  var ok=r.name&&r.date&&r.gender&&r.sys>0&&r.dia>0&&r.weight>0&&r.height>0&&r.sugar>0&&r.temp>0;
  if(!ok){$("msg").textContent="Please fill in every field before saving.";return}
- r.bmi=bmi(r.weight,r.height);data.push(r);store();
- ["name","sys","dia","weight","height","sugar","temp"].forEach(function(i){$(i).value=""});$("gender").value="";liveBmi();
- $("msg").textContent=r.name+" saved. "+data.length+" record"+(data.length===1?"":"s")+" so far.";render()});
+ r.bmi=bmi(r.weight,r.height);
+ $("save").disabled=true;$("msg").textContent="Saving...";
+ try{
+  var response=await fetch("/api/records",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r)});
+  var body=await response.json();
+  if(!response.ok)throw new Error(body.error||"Unable to save record");
+  ["name","sys","dia","weight","height","sugar","temp"].forEach(function(i){$(i).value=""});$("gender").value="";liveBmi();
+  $("msg").textContent=r.name+" saved.";await load();
+ }catch(error){$("msg").textContent=error.message}finally{$("save").disabled=false}});
 
 function tabs(){var bs=document.querySelectorAll("nav button");
  bs.forEach(function(b){b.addEventListener("click",function(){
@@ -126,8 +141,15 @@ function table(){
  data.forEach(function(r){var bc=bmiCat(r.bmi);
   h+='<tr><td>'+esc(r.name)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.gender)+'</td><td>'+r.sys+'/'+r.dia+' '+tag(bpCat(r.sys,r.dia))+'</td><td>'+r.sugar+' '+tag(sugarCat(r.sugar))+'</td><td>'+r.temp+' '+tag(tempCat(r.temp))+'</td><td>'+r.weight+' kg</td><td>'+r.height+' cm</td><td>'+r.bmi.toFixed(1)+' <span class="tag '+bc[1]+'">'+bc[0]+'</span></td><td><button class="btn ghost" data-del="'+r.id+'">Delete</button></td></tr>'});
  $("tbl").innerHTML=h+'</tbody></table>';
- document.querySelectorAll("[data-del]").forEach(function(b){b.addEventListener("click",function(){
-  if(!confirm("Delete this record?"))return;data=data.filter(function(r){return r.id!=b.dataset.del});store();render()})})}
+ document.querySelectorAll("[data-del]").forEach(function(b){b.addEventListener("click",async function(){
+  if(!confirm("Delete this record?"))return;
+  b.disabled=true;
+  try{
+   var response=await fetch("/api/records?id="+encodeURIComponent(b.dataset.del),{method:"DELETE"});
+   var body=await response.json();
+   if(!response.ok)throw new Error(body.error||"Unable to delete record");
+   await load();
+  }catch(error){alert(error.message);b.disabled=false}})})}
 
 function sum(k){return data.reduce(function(a,r){return a+r[k]},0)}
 function avg(k,d){return data.length?(sum(k)/data.length).toFixed(d):"–"}
