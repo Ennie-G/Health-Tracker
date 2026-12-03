@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Health Screening Register</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f7f4;--surface:#fff;--ink:#17332a;--muted:#5c716a;--line:#d3dfd8;--brand:#1f6b52;--brand-ink:#fff;--high:#b3361f;--high-bg:#fbe7e2;--low:#1b5f9e;--low-bg:#e1eefa;--ok:#2b7a4b;--ok-bg:#e1f3e7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a16;--surface:#16251f;--ink:#e6f1ec;--muted:#98b0a6;--line:#2a3d35;--brand:#4cbf94;--brand-ink:#08231a;--high:#ff9a85;--high-bg:#3a1d17;--low:#8ec1f2;--low-bg:#172a3d;--ok:#7fd69f;--ok-bg:#16301f}}
+:root[data-theme="dark"]{--bg:#0f1a16;--surface:#16251f;--ink:#e6f1ec;--muted:#98b0a6;--line:#2a3d35;--brand:#4cbf94;--brand-ink:#08231a;--high:#ff9a85;--high-bg:#3a1d17;--low:#8ec1f2;--low-bg:#172a3d;--ok:#7fd69f;--ok-bg:#16301f}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 2px}
+h2{font-size:1.15rem;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+nav{display:flex;gap:6px;margin-bottom:16px;border-bottom:2px solid var(--line)}
+nav button{background:none;border:0;padding:10px 16px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected="true"]{color:var(--brand);border-color:var(--brand)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+label{display:block;font-weight:700;font-size:.9rem;margin-bottom:4px}
+input,select{width:100%;padding:10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.bp{display:flex;gap:6px;align-items:center}
+.bmi{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--bg);border:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.bmi strong{font-size:1.6rem}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:6px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer;margin-top:16px}
+.btn.ghost{background:none;color:var(--high);border:1px solid var(--line);padding:5px 10px;margin:0;font-size:.85rem}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.82rem;font-weight:700}
+.tag.high{background:var(--high-bg);color:var(--high)}.tag.low{background:var(--low-bg);color:var(--low)}.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat .n{font-size:2rem;font-weight:700;line-height:1.1}
+.stat .l{color:var(--muted);font-size:.9rem}
+.stat .rows{margin-top:8px;font-size:.92rem;display:grid;gap:2px}
+.stat .rows div{display:flex;justify-content:space-between}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:620px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:700}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.lists h3{font-size:1rem;margin:0 0 6px}
+.lists ul{margin:0 0 12px;padding-left:18px}
+.empty{color:var(--muted)}
+.note{color:var(--muted);font-size:.85rem;margin-top:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Health screening register</h1>
+<nav role="tablist">
+<button role="tab" aria-selected="true" data-tab="add">Add record</button>
+<button role="tab" aria-selected="false" data-tab="records">Records</button>
+<button role="tab" aria-selected="false" data-tab="overview">Overview</button>
+</nav>
+
+<section id="add" class="panel">
+<h2>New record</h2>
+<div class="grid">
+<div><label for="name">Name</label><input id="name" autocomplete="off"></div>
+<div><label for="date">Date</label><input id="date" type="date"></div>
+<div><label for="gender">Gender</label><select id="gender"><option value="">Select</option><option>Female</option><option>Male</option></select></div>
+<div><label for="sys">Blood pressure (mmHg)</label><div class="bp"><input id="sys" type="number" min="0" placeholder="Systolic"><span>/</span><input id="dia" type="number" min="0" placeholder="Diastolic"></div></div>
+<div><label for="weight">Weight (kg)</label><input id="weight" type="number" min="0" step="0.1"></div>
+<div><label for="height">Height (cm)</label><input id="height" type="number" min="0" step="0.1"></div>
+<div><label for="sugar">Blood sugar (mmol/L)</label><input id="sugar" type="number" min="0" step="0.1"></div>
+<div><label for="temp">Temperature (°C)</label><input id="temp" type="number" min="0" step="0.1"></div>
+</div>
+<div class="bmi" aria-live="polite"><span>BMI</span><strong id="bmiVal">–</strong><span id="bmiCat" class="empty">Enter weight and height</span></div>
+<button class="btn" id="save">Save record</button>
+<p id="msg" class="note" role="status"></p>
+</section>
+
+<section id="records" hidden>
+<div class="panel scroll">
+<h2>All records</h2>
+<div id="tbl"></div>
+</div>
+</section>
+
+<section id="overview" hidden>
+<div id="ov"></div>
+</section>
+</main>
+<script>
+(function(){
+var KEY="health-screening-records",data=[];
+function load(){try{var r=localStorage.getItem(KEY);data=r?JSON.parse(r):[]}catch(e){data=[]}}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function bmi(w,h){return w>0&&h>0?w/Math.pow(h/100,2):null}
+function bmiCat(b){return b<18.5?["Underweight","low"]:b<25?["Normal","ok"]:b<30?["Overweight","high"]:["Obese","high"]}
+function tempCat(t){return t<36.1?"low":t>=37.5?"high":"normal"}
+function sugarCat(s){return s<3.9?"low":s>7.8?"high":"normal"}
+function bpCat(s,d){return(s>=140||d>=90)?"high":(s<90||d<60)?"low":"normal"}
+function tag(c){var k=c==="normal"?"ok":c;return '<span class="tag '+k+'">'+c.charAt(0).toUpperCase()+c.slice(1)+'</span>'}
+function liveBmi(){var b=bmi(+$("weight").value,+$("height").value);
+ if(b===null){$("bmiVal").textContent="–";$("bmiCat").textContent="Enter weight and height";$("bmiCat").className="empty";return}
+ var c=bmiCat(b);$("bmiVal").textContent=b.toFixed(1);$("bmiCat").textContent=c[0];$("bmiCat").className="tag "+c[1]}
+["weight","height"].forEach(function(i){$(i).addEventListener("input",liveBmi)});
+$("date").value=new Date().toISOString().slice(0,10);
+
+$("save").addEventListener("click",function(){
+ var r={id:Date.now(),name:$("name").value.trim(),date:$("date").value,gender:$("gender").value,
+  sys:+$("sys").value,dia:+$("dia").value,weight:+$("weight").value,height:+$("height").value,sugar:+$("sugar").value,temp:+$("temp").value};
+ var ok=r.name&&r.date&&r.gender&&r.sys>0&&r.dia>0&&r.weight>0&&r.height>0&&r.sugar>0&&r.temp>0;
+ if(!ok){$("msg").textContent="Please fill in every field before saving.";return}
+ r.bmi=bmi(r.weight,r.height);data.push(r);store();
+ ["name","sys","dia","weight","height","sugar","temp"].forEach(function(i){$(i).value=""});$("gender").value="";liveBmi();
+ $("msg").textContent=r.name+" saved. "+data.length+" record"+(data.length===1?"":"s")+" so far.";render()});
+
+function tabs(){var bs=document.querySelectorAll("nav button");
+ bs.forEach(function(b){b.addEventListener("click",function(){
+  bs.forEach(function(x){x.setAttribute("aria-selected",x===b)});
+  ["add","records","overview"].forEach(function(s){$(s).hidden=s!==b.dataset.tab});render()})})}
+
+function table(){
+ if(!data.length){$("tbl").innerHTML='<p class="empty">No records yet. Add the first one in the “Add record” tab.</p>';return}
+ var h='<table><thead><tr><th>Name</th><th>Date</th><th>Gender</th><th>BP</th><th>Sugar</th><th>Temp</th><th>Weight</th><th>Height</th><th>BMI</th><th></th></tr></thead><tbody>';
+ data.forEach(function(r){var bc=bmiCat(r.bmi);
+  h+='<tr><td>'+esc(r.name)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.gender)+'</td><td>'+r.sys+'/'+r.dia+' '+tag(bpCat(r.sys,r.dia))+'</td><td>'+r.sugar+' '+tag(sugarCat(r.sugar))+'</td><td>'+r.temp+' '+tag(tempCat(r.temp))+'</td><td>'+r.weight+' kg</td><td>'+r.height+' cm</td><td>'+r.bmi.toFixed(1)+' <span class="tag '+bc[1]+'">'+bc[0]+'</span></td><td><button class="btn ghost" data-del="'+r.id+'">Delete</button></td></tr>'});
+ $("tbl").innerHTML=h+'</tbody></table>';
+ document.querySelectorAll("[data-del]").forEach(function(b){b.addEventListener("click",function(){
+  if(!confirm("Delete this record?"))return;data=data.filter(function(r){return r.id!=b.dataset.del});store();render()})})}
+
+function sum(k){return data.reduce(function(a,r){return a+r[k]},0)}
+function avg(k,d){return data.length?(sum(k)/data.length).toFixed(d):"–"}
+function count(fn){var c={high:0,normal:0,low:0};data.forEach(function(r){c[fn(r)]++});return c}
+function names(fn,lvl){var l=data.filter(function(r){return fn(r)===lvl}).map(function(r){return esc(r.name)});
+ return l.length?'<ul><li>'+l.join('</li><li>')+'</li></ul>':'<p class="empty">None</p>'}
+function card(title,total,unit,c,mean){
+ return '<div class="stat"><div class="l">'+title+'</div><div class="n">'+total+'</div><div class="l">'+unit+'</div><div class="rows"><div><span>Average</span><b>'+mean+'</b></div><div><span>High</span><b>'+c.high+'</b></div><div><span>Normal</span><b>'+c.normal+'</b></div><div><span>Low</span><b>'+c.low+'</b></div></div></div>'}
+
+function overview(){
+ if(!data.length){$("ov").innerHTML='<div class="panel"><p class="empty">The overview appears once you have saved at least one record.</p></div>';return}
+ var bp=function(r){return bpCat(r.sys,r.dia)},su=function(r){return sugarCat(r.sugar)},te=function(r){return tempCat(r.temp)};
+ var h='<div class="stats"><div class="stat"><div class="l">People screened</div><div class="n">'+data.length+'</div><div class="l">Average BMI '+avg("bmi",1)+'</div></div>'+
+  card("Blood pressure",avg("sys",0)+'/'+avg("dia",0),"average mmHg",count(bp),avg("sys",0)+'/'+avg("dia",0))+
+  card("Blood sugar",sum("sugar").toFixed(1),"total mmol/L",count(su),avg("sugar",1)+" mmol/L")+
+  card("Temperature",sum("temp").toFixed(1),"total °C",count(te),avg("temp",1)+" °C")+'</div>';
+ h+='<div class="panel"><h2>Who needs attention</h2><div class="lists">'+
+  '<div><h3>High temperature</h3>'+names(te,"high")+'<h3>Low temperature</h3>'+names(te,"low")+'</div>'+
+  '<div><h3>High blood sugar</h3>'+names(su,"high")+'<h3>Low blood sugar</h3>'+names(su,"low")+'</div>'+
+  '<div><h3>High blood pressure</h3>'+names(bp,"high")+'<h3>Low blood pressure</h3>'+names(bp,"low")+'</div></div></div>';
+ $("ov").innerHTML=h}
+
+function render(){table();overview()}
+load();tabs();render();
+})();
+</script>
+</body>
+</html>
